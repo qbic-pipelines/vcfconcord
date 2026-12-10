@@ -1,0 +1,118 @@
+%%metro title: qbic-pipelines/vcftocounts
+%%metro legend: tr
+%%metro caption: MIT License
+%%metro diamond_style: symmetric
+%%metro x_spacing: 96
+%%metro y_spacing: 70
+
+%%metro file: vcf_in | VCF | Called variants
+%%metro file: ref_fasta | FASTA | Reference
+%%metro file: csv_out | CSV | Per-sample counts
+%%metro file: results_out | CSV | Rankings & contrasts
+%%metro file: report_out | HTML | MultiQC
+
+%%metro line: flow | VCF pipeline | #0570b0
+%%metro line: ref | Reference (gVCF only) | #8a8a8a | dashed | inactive
+
+%%metro off_track: vcf_in, ref_fasta, csv_out
+
+%%metro grid: input | 0,0
+%%metro grid: harmonise | 1,0
+%%metro grid: counts | 2,0
+%%metro grid: diversity | 3,0
+%%metro grid: report | 4,0
+
+%%metro marker: bgziptabix | circle, open
+%%metro marker: genotypegvcfs | circle, open
+%%metro marker: ref_fasta | square, open
+%%metro marker: harmonise | square, open
+%%metro marker: vcf2counts | circle, #0570b0
+%%metro marker: counts2rds | circle, #0570b0
+%%metro marker: plan | circle, #0570b0
+%%metro marker: shard | circle, #0570b0
+%%metro marker: report | circle, #0570b0
+%%metro marker: multiqc | circle, #0570b0
+
+%%metro group: no index | bgziptabix | below
+%%metro group: gVCF input only | genotypegvcfs | below
+%%metro group: --filter, --removeIDs | harmonise | below
+%%metro group: full + filtered | counts2rds | below
+%%metro group: x N shards | shard | above
+
+%%metro marker_legend: circle, open | Runs when applicable
+%%metro marker_legend: square, open | Runs when flag is set
+%%metro marker_legend: circle, #0570b0 | Runs always
+
+%%metro process_scope: QBICPIPELINES_VCFTOCOUNTS:VCFTOCOUNTS
+%%metro process: bgziptabix | HTSLIB_BGZIPTABIX
+%%metro process: genotypegvcfs | GATK4_GENOTYPEGVCFS
+%%metro process: harmonise | BCFTOOLS_(VIEW|CONCAT|REHEADER|MERGE|ANNOTATE)$
+%%metro process: vcf2counts | VCF2COUNTS
+%%metro process: counts2rds | COUNTS2RDS
+%%metro process: plan | DIVERSITY_PLAN
+%%metro process: shard | DIVERSITY_SHARD
+%%metro process: report | DIVERSITY_REPORT
+%%metro process: multiqc | MULTIQC
+
+graph LR
+    subgraph input [Input & indexing]
+        %%metro number: 1
+        %%metro entry: left | flow, ref
+        %%metro exit: right | flow
+        vcf_in[ ]
+        bgziptabix[Tabix]
+        ref_fasta[ ]
+        genotypegvcfs[GenotypeGVCFs]
+
+        vcf_in -->|flow| bgziptabix
+        bgziptabix -->|flow, ref| genotypegvcfs
+        ref_fasta -->|ref| genotypegvcfs
+    end
+
+    subgraph harmonise [Harmonise]
+        %%metro number: 2
+        %%metro entry: left | flow
+        %%metro exit: right | flow
+        harmonise[bcftools\nfilter, rename,\nmerge callers]
+    end
+
+    subgraph counts [Counts]
+        %%metro number: 3
+        %%metro entry: left | flow
+        %%metro exit: right | flow
+        vcf2counts[vcf2counts]
+        csv_out[ ]
+        counts2rds[counts2rds]
+
+        vcf2counts -->|flow| counts2rds
+        vcf2counts -->|flow| csv_out
+    end
+
+    subgraph diversity [Diversity analysis]
+        %%metro number: 4
+        %%metro entry: left | flow
+        %%metro exit: right | flow
+        plan[diversity_plan]
+        shard[diversity_shard]
+        report[diversity_report]
+        results_out[ ]
+
+        plan -->|flow| shard
+        shard -->|flow| report
+        report -->|flow| results_out
+    end
+
+    subgraph report [Report]
+        %%metro number: 5
+        %%metro entry: left | flow
+        multiqc[MultiQC]
+        report_out[ ]
+
+        multiqc -->|flow| report_out
+    end
+
+    %% Inter-section edges
+    genotypegvcfs -->|flow| harmonise
+    harmonise -->|flow| vcf2counts
+    counts2rds -->|flow| plan
+    report -->|flow| multiqc

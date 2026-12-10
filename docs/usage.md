@@ -1,52 +1,38 @@
-# qbic-pipelines/vcfconcord: Usage
+# qbic-pipelines/vcftocounts: Usage
 
 > _Documentation of pipeline parameters is generated automatically from the pipeline schema and can no longer be found in markdown files._
 
 ## Introduction
 
-<!-- TODO nf-core: Add documentation about anything specific to running your pipeline. For general topics, please point to (and add to) the main nf-core website. -->
+This document describes the usage of the pipeline. The pipeline processes (g)VCF files coming from different variant calling pipelines and converts them to a matrix format which is suitable for downstream clustering analysis. The pipeline is built using [Nextflow](https://www.nextflow.io/).
 
 ## Samplesheet input
 
-You will need to create a samplesheet with information about the samples you would like to analyse before running the pipeline. Use this parameter to specify its location. It has to be a comma-separated file with 3 columns, and a header row as shown in the examples below.
+You will need to create a samplesheet with information about the samples you would like to analyse before running the pipeline. Use this parameter to specify its location. It has to be a comma-separated file with 5 columns, and a header row as shown in the examples below.
 
 ```bash
---input '[path to samplesheet file]'
+--input '[path to samplesheet file]' --genome '[genome version]'
 ```
 
-### Multiple runs of the same sample
+### Same sample, different callers
 
-The `sample` identifiers have to be the same when you have re-sequenced the same sample more than once e.g. to increase sequencing depth. The pipeline will concatenate the raw reads before performing any downstream analysis. Below is an example for the same sample sequenced across 3 lanes:
+The `sample` identifiers have to be the same when the vcfs originate from the same bam but were yielded with different callers. The pipeline will merge all vcfs from the same sample into one vcf file but is also able to handle if there is only one vcf file for a sample (merging will then be skipped).
 
 ```csv title="samplesheet.csv"
-sample,fastq_1,fastq_2
-CONTROL_REP1,AEG588A1_S1_L002_R1_001.fastq.gz,AEG588A1_S1_L002_R2_001.fastq.gz
-CONTROL_REP1,AEG588A1_S1_L003_R1_001.fastq.gz,AEG588A1_S1_L003_R2_001.fastq.gz
-CONTROL_REP1,AEG588A1_S1_L004_R1_001.fastq.gz,AEG588A1_S1_L004_R2_001.fastq.gz
+sample,label,gvcf,vcf_path,vcf_index_path
+SAMPLE-1,pipelineA-callerA,false,path/to/vcf.gz,path/to/.vcf.gz.tbi
+SAMPLE-1,pipelineB-callerA,false,path/to/vcf.gz,path/to/.vcf.gz.tbi
+SAMPLE-2,pipelineB-callerB,true,path/to/g.vcf.gz,path/to/g.vcf.gz.tbi
+SAMPLE-2,pipelineB-callerB,true,path/to/g.vcf.gz,path/to/g.vcf.gz.tbi
 ```
 
-### Full samplesheet
-
-The pipeline will auto-detect whether a sample is single- or paired-end using the information provided in the samplesheet. The samplesheet can have as many columns as you desire, however, there is a strict requirement for the first 3 columns to match those defined in the table below.
-
-A final samplesheet file consisting of both single- and paired-end data may look something like the one below. This is for 6 samples, where `TREATMENT_REP3` has been sequenced twice.
-
-```csv title="samplesheet.csv"
-sample,fastq_1,fastq_2
-CONTROL_REP1,AEG588A1_S1_L002_R1_001.fastq.gz,AEG588A1_S1_L002_R2_001.fastq.gz
-CONTROL_REP2,AEG588A2_S2_L002_R1_001.fastq.gz,AEG588A2_S2_L002_R2_001.fastq.gz
-CONTROL_REP3,AEG588A3_S3_L002_R1_001.fastq.gz,AEG588A3_S3_L002_R2_001.fastq.gz
-TREATMENT_REP1,AEG588A4_S4_L003_R1_001.fastq.gz,
-TREATMENT_REP2,AEG588A5_S5_L003_R1_001.fastq.gz,
-TREATMENT_REP3,AEG588A6_S6_L003_R1_001.fastq.gz,
-TREATMENT_REP3,AEG588A6_S6_L004_R1_001.fastq.gz,
-```
-
-| Column    | Description                                                                                                                                                                            |
-| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `sample`  | Custom sample name. This entry will be identical for multiple sequencing libraries/runs from the same sample. Spaces in sample names are automatically converted to underscores (`_`). |
-| `fastq_1` | Full path to FastQ file for Illumina short reads 1. File has to be gzipped and have the extension ".fastq.gz" or ".fq.gz".                                                             |
-| `fastq_2` | Full path to FastQ file for Illumina short reads 2. File has to be gzipped and have the extension ".fastq.gz" or ".fq.gz".                                                             |
+| Column           | Description                                                                                                                                                                                                  |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `sample`         | Custom sample name. This entry will be identical for vcfs that originate from the same bam but were yielded with different callers. Spaces in sample names are automatically converted to underscores (`_`). |
+| `label`          | Label for the vcf file. This is used to concatenate vcfs with the same label.                                                                                                                                |
+| `gvcf`           | Boolean whether the supplied sample is a gvcf (true) or a normal vcf (false).                                                                                                                                |
+| `vcf_path`       | Full path to VCF file, should have the extension ".g.vcf.gz", ".vcf.gz", ".g.vcf" or ".vcf".                                                                                                                 |
+| `vcf_index_path` | Full path to index of (g)VCF file. Optional. Should have extension ".tbi".                                                                                                                                   |
 
 An [example samplesheet](../assets/samplesheet.csv) has been provided with the pipeline.
 
@@ -55,7 +41,7 @@ An [example samplesheet](../assets/samplesheet.csv) has been provided with the p
 The typical command for running the pipeline is as follows:
 
 ```bash
-nextflow run qbic-pipelines/vcfconcord --input ./samplesheet.csv --outdir ./results --genome GRCh37 -profile docker
+nextflow run qbic-pipelines/vcftocounts --input ./samplesheet.csv --outdir ./results --genome GATK.GRCh38 -profile docker
 ```
 
 This will launch the pipeline with the `docker` configuration profile. See below for more information about profiles.
@@ -79,33 +65,106 @@ Pipeline settings can be provided in a `yaml` or `json` file via `-params-file <
 The above pipeline run specified with a params file in yaml format:
 
 ```bash
-nextflow run qbic-pipelines/vcfconcord -profile docker -params-file params.yaml
+nextflow run qbic-pipelines/vcftocounts -profile docker -params-file params.yaml
 ```
 
 with:
 
 ```yaml title="params.yaml"
-input: './samplesheet.csv'
-outdir: './results/'
-genome: 'GRCh37'
-<...>
+input: "./samplesheet.csv"
+outdir: "./results/"
+genome: "GATK.GRCh38"
 ```
 
 You can also generate such `YAML`/`JSON` files via [nf-core/launch](https://nf-co.re/launch).
+
+### Renaming of sample names in VCFs and removal of rsIDs
+
+- Use `--rename false` if you do not want the sample names in the VCF files to be replaced by the `label` entry in the samplesheet.
+- Use `--removeIDs false` if you want to keep all entries in the `ID` column of the VCF files untouched.
+
+### Filter VCFs
+
+VEP annotated VCF files can be filtered for certain flags present after VEP annotation. Use `--filter <filterCriterium>` to filter your VCF files with `bcftools view -i` for specific patterns. The default is `'FORMAT/DS >= 0.5'`, so the run always has a filtered arm to plan against; pass another expression to filter differently, or `--filter ''` to keep everything.
+
+Notably, this enables filtering for variants with certain impact levels or consequences. Examples include:
+
+- Setting `--filter 'INFO/CSQ ~ "HIGH"'` will keep only variants with the IMPACT marked as high.
+- Setting `--filter 'INFO/CSQ ~ "MODERATE" || INFO/CSQ ~ "HIGH"'` will keep only variants with the IMPACT marked as moderate or high.
+- Setting `--filter 'INFO/CSQ ~ "missense_variant"'` will keep only variants with the consequence `missense_variant`.
+
+> [!NOTE]
+> The filtering step only works with conda for nextflow versions above 24.10.2 (use docker or singularity if you want to use an older nextflow version)
+
+### Sample metadata
+
+The pipeline joins sample metadata onto the final count matrix so that the RDS is ready for a population-level analysis without any further file wrangling. Two parameters control this:
+
+- `--sample_metadata`: maps each sample to a population code.
+- `--population_info`: maps each population code to a superpopulation code and descriptions.
+
+Both accept a local path or a URL and default to the 1000 Genomes phase 3 files, so a run on 1000 Genomes data needs no extra arguments:
+
+```bash
+--sample_metadata 'https://ftp.1000genomes.ebi.ac.uk/vol1/ftp/phase3/20130502.phase3.analysis.sequence.index'
+--population_info 'https://ftp.1000genomes.ebi.ac.uk/vol1/ftp/phase3/20131219.populations.tsv'
+```
+
+`--sample_metadata` accepts two shapes, detected from the column names rather than from the file extension or a flag:
+
+| Shape                       | Example columns             | Notes                                                                                                                                                  |
+| --------------------------- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Analysis-shaped             | `Run`, `population`         | One row per sample. Also accepts `SAMPLE_NAME`, `Sample` or `sample` for the sample column and `POPULATION` or `Population` for the population column. |
+| 1000 Genomes sequence index | `SAMPLE_NAME`, `POPULATION` | Tab-separated, many rows per sample. Only those two columns are read; the other 24 are skipped, so the 67 MB index costs one two-column scan.          |
+
+The file is collapsed to one row per sample first, so many FASTQ rows per sample do not multiply the count table. The first row seen wins.
+
+`--population_info` is keyed on population code and supplies `super_population_code`. Header names with spaces (`Population Code`, `Super Population`, as in the 1000 Genomes `populations.tsv`) and the underscore form are both accepted. Since that file has no description column, `super_population_description` is derived from the code (`EAS` → `East Asian`).
+
+`--sample_metadata` supplies the sample names the count matrices are joined on and always has to resolve to a file. Samples it cannot group (no population or superpopulation code, or no row at all) are dropped, since the analysis compares populations.
+
+### Customizing counts2rds params
+
+`--counts2rds_include_sex` keeps variants on chrX and chrY. Off by default, because their ploidy differs from the autosomes and the analysis reads the null as diploid.
+
+`--counts2rds_exclude_callers` keeps comma-separated caller columns out of the null, for example `--counts2rds_exclude_callers 'GATK,DeepVariant'`. Names as they appear in the count tables, without the sample prefix.
+
+### Diversity analysis
+
+`--filter` runs twice, once on the VCFs and once not, and the two arms diverge in `counts2rds`. `meta.status` is the key: the unfiltered arm prepares the null, the filtered arm only writes its tidied call table. The three analysis steps then follow:
+
+```
+VCFs ──┬─ unfiltered ── counts2rds --status full     ── null, variants, info, q2
+       └─ --filter ─── counts2rds --status filtered  ── filtered.rds
+                                                            │
+                         diversity_plan ◄───────────────────┘  ── plan.rds
+                                │                                 │
+                 (null, q2) ────┴──► diversity_shard (x count) ───┴──► diversity_report ── CSVs, rds
+```
+
+Both arms are produced on every run, so there is no extra option to set to get a plan. The arms are kept apart by directory and by file prefix (`all_samples` against `all_samples_filtered`), never by renaming the per-sample CSVs, because `counts2rds` reads the sample name off the filename.
+
+`diversity_plan` takes no pipeline parameter of its own. Its settings (`--q`, `--num-variant-sets`, `--fast-q2`, `--evaluate-population`, and the rest) default to the values the `compareDiversity` analysis uses and can be overridden per run via a config with `ext.args`, as described in the [output documentation](output.md#diversity-plan).
+
+A caller excluded with `--counts2rds_exclude_callers` is excluded from the null but not from the filtered table. Add the same names to `diversity_plan`'s `-e/--exclude-callers` to keep the two arms on the same set of pipelines.
+
+`diversity_shard` draws the null replicates: `--diversity_shard_count` tasks (default 10) split the plan's `--num-variant-sets` into equally sized ranges, and each task covers every sample set of its range. The split is derived from the plan, so the shard count only decides how the work is spread over CPUs; the values are the same for any split.
+
+`diversity_report` combines a plan and all of its shards and writes the closest-pipeline rankings, the null pair contrasts, the variance decomposition and the `.rds` with the same objects. Two pipeline parameters drive it: `--diversity_correction` (`minP` or `bonferroni`) and `--diversity_focal_pipeline`, your own caller column, which restricts the ranking and the tests to pairs involving it ("which pipeline is most like ours") and shrinks the multiple-testing family accordingly.
 
 ### Updating the pipeline
 
 When you run the above command, Nextflow automatically pulls the pipeline code from GitHub and stores it as a cached version. When running the pipeline after this, it will always use the cached version if available - even if the pipeline has been updated since. To make sure that you're running the latest version of the pipeline, make sure that you regularly update the cached version of the pipeline:
 
 ```bash
-nextflow pull qbic-pipelines/vcfconcord
+nextflow pull qbic-pipelines/vcftocounts
 ```
 
 ### Reproducibility
 
 It is a good idea to specify the pipeline version when running the pipeline on your data. This ensures that a specific version of the pipeline code and software are used when you run your pipeline. If you keep using the same tag, you'll be running the same version of the pipeline, even if there have been changes to the code since.
 
-First, go to the [qbic-pipelines/vcfconcord releases page](https://github.com/qbic-pipelines/vcfconcord/releases) and find the latest pipeline version - numeric only (eg. `1.3.1`). Then specify this when running the pipeline with `-r` (one hyphen) - eg. `-r 1.3.1`. Of course, you can switch to another version by changing the number after the `-r` flag.
+First, go to the [qbic-pipelines/vcftocounts releases page](https://github.com/qbic-pipelines/vcftocounts/releases) and find the latest pipeline version - numeric only (eg. `1.3.1`). Then specify this when running the pipeline with `-r` (one hyphen) - eg. `-r 1.3.1`. Of course, you can switch to another version by changing the number after the `-r` flag.
 
 This version number will be logged in reports when you run the pipeline, so that you'll know what you used when you look back in the future. For example, at the bottom of the MultiQC reports.
 

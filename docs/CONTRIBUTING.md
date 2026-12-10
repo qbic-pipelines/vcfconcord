@@ -3,15 +3,15 @@ title: Contributing
 markdownPlugin: checklist
 ---
 
-# `qbic-pipelines/vcfconcord`: Contributing guidelines
+# `qbic-pipelines/vcftocounts`: Contributing guidelines
 
 Hi there!
-Thanks for taking an interest in improving qbic-pipelines/vcfconcord.
+Thanks for taking an interest in improving qbic-pipelines/vcftocounts.
 
-This page describes the recommended nf-core way to contribute to both qbic-pipelines/vcfconcord and nf-core pipelines in general, including:
+This page describes the recommended nf-core way to contribute to both qbic-pipelines/vcftocounts and nf-core pipelines in general, including:
 
 - [General contribution guidelines](#general-contribution-guidelines): common procedures or guides across all nf-core pipelines.
-- [Pipeline-specific contribution guidelines](#pipeline-specific-contribution-guidelines): procedures or guides specific to the development conventions of qbic-pipelines/vcfconcord.
+- [Pipeline-specific contribution guidelines](#pipeline-specific-contribution-guidelines): procedures or guides specific to the development conventions of qbic-pipelines/vcftocounts.
 
 ## General contribution guidelines
 
@@ -20,8 +20,8 @@ This page describes the recommended nf-core way to contribute to both qbic-pipel
 To contribute code to any nf-core pipeline:
 
 - [ ] Ensure you have Nextflow, nf-core tools, and nf-test installed. See the [nf-core/tools repository](https://github.com/nf-core/tools) for instructions.
-- [ ] Check whether a GitHub [issue](https://github.com/qbic-pipelines/vcfconcord/issues) about your idea already exists. If an issue does not exist, create one so that others are aware you are working on it.
-- [ ] [Fork](https://help.github.com/en/github/getting-started-with-github/fork-a-repo) the [qbic-pipelines/vcfconcord repository](https://github.com/qbic-pipelines/vcfconcord) to your GitHub account.
+- [ ] Check whether a GitHub [issue](https://github.com/qbic-pipelines/vcftocounts/issues) about your idea already exists. If an issue does not exist, create one so that others are aware you are working on it.
+- [ ] [Fork](https://help.github.com/en/github/getting-started-with-github/fork-a-repo) the [qbic-pipelines/vcftocounts repository](https://github.com/qbic-pipelines/vcftocounts) to your GitHub account.
 - [ ] Create a branch on your forked repository and make your changes following [pipeline conventions](#pipeline-contribution-conventions) (if applicable).
 - [ ] To fix major bugs, name your branch `patch` and follow the [patch release](#patch-release) process.
 - [ ] Update relevant documentation within the `docs/` folder, use nf-core/tools to update `nextflow_schema.json`, and update `CITATIONS.md`.
@@ -30,16 +30,6 @@ To contribute code to any nf-core pipeline:
 - [ ] Submit a pull request (PR) against the `dev` branch and request a review.
 
 If you are not used to this workflow with Git, see the [GitHub documentation](https://help.github.com/en/github/collaborating-with-issues-and-pull-requests) or [Git resources](https://try.github.io/) for more information.
-
-### GitHub Codespaces
-
-You can contribute to qbic-pipelines/vcfconcord without installing a local development environment on your machine by using [GitHub Codespaces](https://github.com/codespaces).
-
-[GitHub Codespaces](https://github.com/codespaces) is an online developer environment that runs in your browser, complete with VS Code and a terminal.
-Most nf-core repositories include a devcontainer configuration, which creates a GitHub Codespaces environment specifically for Nextflow development.
-The environment includes pre-installed nf-core tools, Nextflow, and a few other helpful utilities via a Docker container.
-
-To get started, open the repository in [Codespaces](https://github.com/qbic-pipelines/vcfconcord/codespaces).
 
 ### Testing
 
@@ -92,7 +82,7 @@ These tests are run with the latest available version of Nextflow and the minimu
 
 ### Pipeline contribution conventions
 
-nf-core semi-standardises how you write code and other contributions to make the qbic-pipelines/vcfconcord code and processing logic more understandable for new contributors and to ensure quality.
+nf-core semi-standardises how you write code and other contributions to make the qbic-pipelines/vcftocounts code and processing logic more understandable for new contributors and to ensure quality.
 
 #### Add a new pipeline step
 
@@ -162,4 +152,19 @@ If you update images or graphics, follow the nf-core [style guidelines](https://
 
 ## Pipeline specific contribution guidelines
 
-<!-- TODO nf-core: Add any pipeline specific contribution guidelines here, such as coding styles, procedures, checklists etc. -->
+The pipeline overview diagram is generated from `docs/images/vcftocounts_metro.mmd` with [nf-metro](https://github.com/seqeralabs/nf-metro), so edit the source and re-render rather than touching the SVG. Render all three checked-in targets, passing the mode explicitly for the PNG pair (the `%%metro output:` directive that would declare them needs nf-metro 3.x, and the pipeline is rendered with 2.1):
+
+```bash
+nf-metro render docs/images/vcftocounts_metro.mmd -o docs/images/vcftocounts_metro.svg
+nf-metro render docs/images/vcftocounts_metro.mmd -o docs/images/vcftocounts_metro_light.png --mode light
+nf-metro render docs/images/vcftocounts_metro.mmd -o docs/images/vcftocounts_metro_dark.png --mode dark
+```
+
+Rendered paths are checked in, so a step that adds, renames or removes a process must be followed by a re-render and the regenerated `vcftocounts_metro.svg`, `vcftocounts_metro_light.png` and `vcftocounts_metro_dark.png` committed with the code change.
+
+The `%%metro process:` directives tie each station to its Nextflow process name, which lets `nf-metro serve` light stations up during a run. After a workflow change, check that mapping against a real run instead of eyeballing it:
+
+```bash
+nextflow run . -profile test -with-dag dag.mmd
+nf-metro check-mapping docs/images/vcftocounts_metro.mmd --dag dag.mmd
+```
