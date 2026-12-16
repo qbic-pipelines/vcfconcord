@@ -148,6 +148,9 @@ workflow VCFTOCOUNTS {
         : file("${projectDir}/assets/methods_description_template.yml", checkIfExists: true)
     def ch_methods_description = channel.value(methodsDescriptionText(ch_multiqc_custom_methods_description))
     ch_multiqc_files = ch_multiqc_files.mix(ch_methods_description.collectFile(name: 'methods_description_mqc.yaml', sort: true))
+    // The diversity report's custom-content HTML. Staged flat by MULTIQC, so the file keeps
+    // the report prefix in its name to stay unique next to any other filtered set.
+    ch_multiqc_files = ch_multiqc_files.mix(DIVERSITY_ANALYSIS.out.mqc.map { _meta, files -> files })
     MULTIQC(
         ch_multiqc_files.flatten().collect().map { files ->
             [

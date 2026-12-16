@@ -73,4 +73,5 @@ workflow DIVERSITY_ANALYSIS {
     shard   = DIVERSITY_SHARD.out.shard
     results = DIVERSITY_REPORT.out.results
     tables  = DIVERSITY_REPORT.out.tables
+    mqc     = DIVERSITY_REPORT.out.mqc
 }

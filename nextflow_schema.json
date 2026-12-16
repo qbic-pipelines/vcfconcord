@@ -101,6 +101,13 @@
                     "description": "Your own pipeline: rank and test the others against it.",
                     "help_text": "A caller column name from the count tables, e.g. `sarek_haplotypecaller`. With it the report ranks only pairs that involve this pipeline (\"which pipeline is most like ours\") and the multiple-testing family shrinks from k(k-1)/2 to k-1 tests per group, which matters because the smallest two-sided p-value is 2/(variant sets + 1). Leave empty to analyse all pairs.",
                     "fa_icon": "fas fa-crosshairs"
+                },
+                "diversity_generate_plots": {
+                    "type": "boolean",
+                    "default": true,
+                    "description": "Draw the diversity figures and add the MultiQC section.",
+                    "help_text": "Writes curated PNGs to `diversity/plots/` and one HTML custom-content file that MultiQC shows as a \"Diversity analysis\" section holding the pipeline alignment tables, the figures and a methods paragraph. The figures use base R graphics only, so the report task needs no extra container packages. Turn it off for a lighter run: the CSVs and the rds are written either way.",
+                    "fa_icon": "fas fa-chart-line"
                 }
             }
         },

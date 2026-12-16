@@ -152,6 +152,8 @@ A caller excluded with `--counts2rds_exclude_callers` is excluded from the null 
 
 `diversity_report` combines a plan and all of its shards and writes the closest-pipeline rankings, the null pair contrasts, the variance decomposition and the `.rds` with the same objects. Two pipeline parameters drive it: `--diversity_correction` (`minP` or `bonferroni`) and `--diversity_focal_pipeline`, your own caller column, which restricts the ranking and the tests to pairs involving it ("which pipeline is most like ours") and shrinks the multiple-testing family accordingly.
 
+It also draws the figures and writes the MultiQC section, unless `--diversity_generate_plots false` is given: then no figure and no `*_diversity_mqc.html` is written, and the report keeps the CSVs and the `.rds`. The figures use base R graphics, so the pinned report image needs no extra packages and no container rebuild accompanies this feature.
+
 ### Updating the pipeline
 
 When you run the above command, Nextflow automatically pulls the pipeline code from GitHub and stores it as a cached version. When running the pipeline after this, it will always use the cached version if available - even if the pipeline has been updated since. To make sure that you're running the latest version of the pipeline, make sure that you regularly update the cached version of the pipeline:
