@@ -23,3 +23,6 @@ multiqc/multiqc_report.html
 pipeline_info/vcftocounts_software_mqc_versions.yml
 **/*.shard_*.rds
 **/all_samples.rds
+diversity/plots/*.png
+diversity/*_diversity_mqc.html
+multiqc/multiqc_data/multiqc_diversity*.txt
